@@ -1,0 +1,40 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# PHP dependencies
+qr-generator/vendor/
+
+# Composer cache
+composer.lock
+
+# Local environment files
+.env
+.env.*
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# Backup files
+*.bak
+
+# Cache / generated artifacts
+cache/
+/tmp/
+
+# Local test artifacts
+phpunit.xml
+coverage/
+
+# Optional: ignore generated QR images if you don't want them committed
+# qr-generator/*.png

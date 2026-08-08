@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <link rel="stylesheet" href="assets/styles.css">
+</head>
+
+<body>
+    <main class="container">
+        <a href="index.html" class="back-link">← Back</a>
+        <h1>QR Code Generator</h1>
+        <div class="form-group">
+            <label for="qrText">Text / URL</label>
+            <textarea id="qrText" placeholder="Enter text or URL..." rows="4"></textarea>
+        </div>
+
+        <div class="actions">
+            <button id="generateBtn">Generate QR</button>
+            <button id="clearBtn" type="button">Clear</button>
+            <div id="downloadArea" class="download-area" hidden>
+                <button id="downloadBtn"> Download</button>
+            </div>
+        </div>
+
+        <div id="result" class="qr-result">
+            <p>QR Code will appear here.</p>
+        </div>
+
+
+    </main>
+
+
+    <script>
+        const qrText = document.getElementById("qrText");
+        const generateBtn = document.getElementById("generateBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        const result = document.getElementById("result");
+        const BASE_PATH = '/fx-tools';
+        const downloadArea = document.getElementById("downloadArea");
+        const downloadBtn = document.getElementById("downloadBtn");
+        let qrImage = null;
+
+        generateBtn.addEventListener("click", async () => {
+
+            const text = qrText.value.trim();
+
+            if (!text) {
+                alert("Please enter text or URL.");
+                return;
+            }
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = "Generating...";
+
+            downloadArea.hidden = true;
+
+            try {
+
+                const response = await fetch(`${BASE_PATH}/qr-generator/generate.php`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        text: text
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to generate QR Code.");
+                }
+
+                const blob = await response.blob();
+
+                const imageUrl = URL.createObjectURL(blob);
+
+                qrImage = new Image();
+                qrImage.onload = () => {
+                    createQrFrame(qrImage, text);
+                    URL.revokeObjectURL(imageUrl);
+                };
+                qrImage.src = imageUrl;
+
+            } catch (error) {
+
+                result.innerHTML = `
+            <p class="error">
+                ${error.message}
+            </p>
+        `;
+
+            } finally {
+
+                generateBtn.disabled = false;
+                generateBtn.textContent = "Generate QR";
+
+            }
+
+        });
+
+        function createQrFrame(image, text) {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            const qrSize = 300;
+            const padding = 30;
+            const textHeight = 60;
+            canvas.width = qrSize + (padding * 2);
+            canvas.height = qrSize + (padding * 2) + textHeight;
+            /* * Frame background */
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            /* * QR Code */
+            ctx.drawImage(image, padding, padding, qrSize, qrSize);
+            /* * Frame text */
+            ctx.fillStyle = "#222222";
+            ctx.font = "16px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("SCAN ME", canvas.width / 2, qrSize + padding + (textHeight / 2));
+            /* * Show result */
+            result.innerHTML = "";
+            result.appendChild(canvas);
+            /* * Show download button */
+            downloadArea.hidden = false;
+            /* * Download event */
+            downloadBtn.onclick = () => {
+                const link = document.createElement("a");
+                link.download = "qr-code.png";
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            };
+        }
+
+        clearBtn.addEventListener("click", () => {
+
+            qrText.value = "";
+
+            result.innerHTML = `
+        <p>QR Code will appear here.</p>
+    `;
+
+        });
+    </script>
+</body>
+
+</html>
