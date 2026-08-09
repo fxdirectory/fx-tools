@@ -1,21 +1,178 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR Code Generator</title>
+    <title>Short URL</title>
     <link rel="stylesheet" href="assets/styles.css">
 </head>
 
 <body>
     <main class="container">
-        <a href="index.html" class="back-link">← Back</a>
-        <h1>Short URL Generator</h1>
+        <a href="index.html" class="back-link">
+            ← Back
+        </a>
+        <h1>Short URL</h1>
         <div class="form-group">
-            <label for="qrText">URL</label>
-            <textarea id="qrText" placeholder="Enter URL..." rows="4"></textarea>
+            <label for="longUrl">Long URL</label>
+            <input type="url" id="longUrl" placeholder="https://example.com/very-long-url">
+        </div>
+        <div class="actions">
+            <button id="generateBtn">Generate Short URL</button>
+            <button id="clearBtn" type="button">Clear</button>
+        </div>
+        <div id="result" class="qr-result">
+            <p>Short URL will appear here.</p>
         </div>
     </main>
+
+    <script>
+        const longUrl = document.getElementById("longUrl");
+        const generateBtn = document.getElementById("generateBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        const result = document.getElementById("result");
+        const BASE_PATH = "/fx-tools";
+
+        generateBtn.addEventListener("click", async () => {
+                const url = longUrl.value.trim();
+                if (!url) {
+                    alert("Please enter a URL.");
+                    return;
+                }
+                generateBtn.disabled = true;
+                generateBtn.textContent = "Generating...";
+                try {
+                    const response = await fetch(`${BASE_PATH}/short-url/index.php`,
+                            {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+                                body:
+                                    JSON.stringify({url: url})
+                            }
+                        );
+
+
+                    const data = await response.json();
+
+
+                    if (!response.ok ||
+                        !data.success) {
+
+                        throw new Error(
+                            data.message ||
+                            "Failed to create short URL."
+                        );
+
+                    }
+
+
+                    result.innerHTML = `
+
+                        <div class="short-url-result">
+
+                            <p>
+                                Short URL
+                            </p>
+
+                            <input
+                                type="text"
+                                id="shortUrl"
+                                value="${data.short_url}"
+                                readonly
+                            >
+
+                            <button
+                                id="copyBtn"
+                                type="button"
+                            >
+                                Copy
+                            </button>
+
+                        </div>
+
+                    `;
+
+
+                    const copyBtn =
+                        document.getElementById(
+                            "copyBtn"
+                        );
+
+                    const shortUrl =
+                        document.getElementById(
+                            "shortUrl"
+                        );
+
+
+                    copyBtn.addEventListener(
+                        "click",
+                        async () => {
+
+                            await navigator
+                                .clipboard
+                                .writeText(
+                                    shortUrl.value
+                                );
+
+                            copyBtn.textContent =
+                                "Copied!";
+
+
+                            setTimeout(() => {
+
+                                copyBtn.textContent =
+                                    "Copy";
+
+                            }, 1500);
+
+                        }
+                    );
+
+
+                } catch (error) {
+
+                    result.innerHTML = `
+
+                        <p class="error">
+                            ${error.message}
+                        </p>
+
+                    `;
+
+                } finally {
+
+                    generateBtn.disabled = false;
+
+                    generateBtn.textContent =
+                        "Generate Short URL";
+
+                }
+
+            }
+        );
+
+
+        clearBtn.addEventListener(
+            "click",
+            () => {
+
+                longUrl.value = "";
+
+                result.innerHTML = `
+
+                    <p>
+                        Short URL will appear here.
+                    </p>
+
+                `;
+
+            }
+        );
+
+    </script>
+
 </body>
+
 </html>

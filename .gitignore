@@ -10,6 +10,7 @@ Thumbs.db
 
 # PHP dependencies
 qr-generator/vendor/
+short-url/vendor/
 
 # Composer cache
 composer.lock
